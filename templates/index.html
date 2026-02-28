@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Invoice Report Generator — Apexon</title>
+  <meta name="description" content="Sync your Outlook mailbox and generate structured invoice email reports." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+
+<body>
+
+  <div class="bg-blob blob-1"></div>
+  <div class="bg-blob blob-2"></div>
+  <div class="bg-blob blob-3"></div>
+
+  <!-- ── Header ── -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo">
+        <div class="logo-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+            <line x1="16" y1="13" x2="8" y2="13" />
+            <line x1="16" y1="17" x2="8" y2="17" />
+          </svg>
+        </div>
+        <div>
+          <div class="logo-title">Invoice Report Generator</div>
+          <div class="logo-sub">Microsoft Graph — Apexon</div>
+        </div>
+      </div>
+      <div class="header-right">
+        <div id="auth-badge" class="badge badge-disconnected">
+          <span class="badge-dot"></span>
+          <span id="auth-label">Checking…</span>
+        </div>
+        <button id="logout-btn" class="btn btn-outline btn-sm" onclick="logout()" style="display:none">Sign out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+
+    <!-- Not configured banner -->
+    <div id="setup-banner" class="setup-banner" style="display:none">
+      <div class="setup-banner-icon">🔧</div>
+      <div>
+        <strong>Add your Client ID to get started</strong>
+        <p>Open the <code>.env</code> file in the project folder and set <code>CLIENT_ID=your-azure-app-id</code>, then
+          restart the server.<br />
+          See <strong>SETUP_GUIDE.md</strong> for the 2-minute Azure App Registration steps.</p>
+      </div>
+    </div>
+
+    <!-- Sign-in panel (device code flow) -->
+    <div id="signin-panel" class="setup-banner" style="display:none">
+      <div class="setup-banner-icon" id="signin-icon">🔑</div>
+      <div style="width:100%">
+        <strong id="signin-title">Connect your Microsoft account</strong>
+        <p id="signin-desc">Click the button below to sign in. No password needed — just open a link in your browser and
+          click <em>Allow</em>.</p>
+        <div id="device-code-box" style="display:none" class="device-code-box">
+          <div class="device-code-label">Open this URL in your browser:</div>
+          <a id="device-url" href="" target="_blank" class="device-url-link"></a>
+          <div class="device-code-label" style="margin-top:14px">Then enter this code:</div>
+          <div id="device-code" class="device-code"></div>
+          <div class="device-code-hint">Waiting for you to approve… <span id="device-timer"></span></div>
+        </div>
+        <div id="signin-actions" style="margin-top:16px;display:flex;gap:10px;align-items:center">
+          <button id="signin-btn" class="btn btn-primary" onclick="startLogin()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+              <polyline points="10 17 15 12 10 7" />
+              <line x1="15" y1="12" x2="3" y2="12" />
+            </svg>
+            Sign in with Microsoft
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dashboard -->
+    <div id="dashboard" style="display:none">
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-icon stat-icon-blue">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+            </svg>
+          </div>
+          <div>
+            <div class="stat-value" id="stat-total">—</div>
+            <div class="stat-label">Total Invoices</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon stat-icon-purple">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+              <line x1="16" y1="2" x2="16" y2="6" />
+              <line x1="8" y1="2" x2="8" y2="6" />
+              <line x1="3" y1="10" x2="21" y2="10" />
+            </svg>
+          </div>
+          <div>
+            <div class="stat-value" id="stat-latest">—</div>
+            <div class="stat-label">Latest Invoice</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon stat-icon-green">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+              <circle cx="12" cy="7" r="4" />
+            </svg>
+          </div>
+          <div>
+            <div class="stat-value" id="stat-senders">—</div>
+            <div class="stat-label">Unique Senders</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon stat-icon-orange">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path
+                d="M21.2 8.4c.5.38.8.97.8 1.6v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V10a2 2 0 0 1 .8-1.6l8-6a2 2 0 0 1 2.4 0l8 6Z" />
+              <path d="m22 10-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 10" />
+            </svg>
+          </div>
+          <div>
+            <div class="stat-value" id="stat-attachments">—</div>
+            <div class="stat-label">With Attachments</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="action-bar">
+        <div class="action-bar-left">
+          <h2 class="section-title">Invoice Report</h2>
+          <div id="last-synced" class="last-synced"></div>
+        </div>
+        <div class="action-bar-right">
+          <div class="search-wrap">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input id="search-input" class="search-input" type="text" placeholder="Search invoices…"
+              oninput="filterTable()" />
+          </div>
+          <button id="sync-btn" class="btn btn-primary" onclick="syncMailbox()">
+            <svg id="sync-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 4 23 10 17 10" />
+              <polyline points="1 20 1 14 7 14" />
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+            </svg>
+            <span id="sync-label">Sync Mailbox</span>
+          </button>
+          <button class="btn btn-outline" onclick="exportCSV()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            Export CSV
+          </button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="report-table" id="report-table">
+          <thead>
+            <tr>
+              <th class="sortable" onclick="sortTable('invoice_number')" data-col="invoice_number">Invoice # <span
+                  class="sort-arrow">↕</span></th>
+              <th class="sortable" onclick="sortTable('from')" data-col="from">From <span class="sort-arrow">↕</span>
+              </th>
+              <th class="sortable" onclick="sortTable('to')" data-col="to">To <span class="sort-arrow">↕</span></th>
+              <th>CC</th>
+              <th>Subject</th>
+              <th class="sortable" onclick="sortTable('date')" data-col="date">Date <span class="sort-arrow">↕</span>
+              </th>
+              <th class="sortable" onclick="sortTable('time')" data-col="time">Time <span class="sort-arrow">↕</span>
+              </th>
+              <th>Document Name</th>
+            </tr>
+          </thead>
+          <tbody id="report-tbody">
+            <tr class="empty-row">
+              <td colspan="8">
+                <div class="empty-state">
+                  <div class="empty-icon">📭</div>
+                  <div>No data yet — click <strong>Sync Mailbox</strong> to fetch invoice emails</div>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="row-count" id="row-count"></div>
+    </div>
+
+  </main>
+
+  <div id="toast" class="toast"></div>
+  <script src="/static/app.js"></script>
+</body>
+
+</html>
