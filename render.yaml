@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: invoice-report-generator
+    env: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: python app.py
+    envVars:
+      - key: CLIENT_ID
+        value: 14d82eec-204b-4c2f-b7e8-296a70dab67e
+      - key: FLASK_SECRET_KEY
+        value: invoice-report-secret-2024
+      - key: MAX_EMAILS
+        value: 500
